@@ -1,0 +1,843 @@
+<!doctype html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Soluciones DSI · PROINVERSIÓN</title>
+<meta name="description" content="Soluciones para una gestión más ágil: presentación de portafolio, tarjetas virtuales, dashboard POI y organización de tareas de la DSI.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 133 97'%3E%3Cpath fill='%23E1261D' d='M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z'/%3E%3C/svg%3E">
+<style>
+@font-face{font-family:'Univia Pro';src:url(assets/fonts/UniviaPro-Book.ttf) format('truetype');font-weight:400;font-display:swap}
+@font-face{font-family:'Univia Pro';src:url(assets/fonts/UniviaPro-Medium.ttf) format('truetype');font-weight:500;font-display:swap}
+@font-face{font-family:'Univia Pro';src:url(assets/fonts/UniviaPro-Bold.ttf) format('truetype');font-weight:700;font-display:swap}
+
+:root{
+  --rojo:#E1261D;      /* accent del logotipo */
+  --rojo-t:#C3261F;    /* Pantone 485: textos y botones */
+  --rojo-s:#FCEDEC;
+  --gris:#575756;      /* gris del logotipo */
+  --gris2:#8E9091;     /* Pantone 423, un punto más oscuro para leerse en TV */
+  --linea:#E3E5E4;
+  --suave:#F5F6F6;
+  --tinta:#1D1D1B;
+  --ok:#1E9E5A; --alerta:#E9A100;
+}
+/* Lienzo de 1920 × 1080 escalado a cualquier pantalla: 1rem = 10 px del lienzo.
+   Tamaño mínimo de texto: 3.2rem = 32 px del lienzo = 16 pt en una diapositiva 16:9 de PowerPoint. */
+html{font-size:min(calc(100vw / 192), calc(100vh / 108))}
+*{box-sizing:border-box}
+body{margin:0;height:100vh;overflow:hidden;background:#ECEEED;font-family:'Univia Pro',Poppins,'Helvetica Neue',Arial,sans-serif;color:var(--tinta);-webkit-font-smoothing:antialiased;font-size:3.2rem}
+button{font:inherit;color:inherit;cursor:pointer}
+svg.i{width:1em;height:1em;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+.acc{display:block;fill:var(--rojo)}
+
+#deck{position:absolute;inset:0;margin:auto;width:192rem;height:108rem;background:#fff;overflow:hidden;box-shadow:0 0 6rem rgba(0,0,0,.08)}
+.slide{position:absolute;inset:0;opacity:0;visibility:hidden;transition:opacity .45s ease,visibility .45s}
+.slide.on{opacity:1;visibility:visible;z-index:1}
+
+/* animaciones de entrada */
+.a{opacity:0;transform:translateY(2.4rem)}
+.slide.on .a{animation:sube .75s cubic-bezier(.2,.75,.2,1) forwards;animation-delay:calc(var(--d,0) * 90ms + 120ms)}
+.slide.on .a.izq{animation-name:izq}
+@keyframes sube{to{opacity:1;transform:none}}
+@keyframes izq{from{opacity:0;transform:translateX(-3rem)}to{opacity:1;transform:none}}
+@media (prefers-reduced-motion:reduce){.a{opacity:1;transform:none}.slide.on .a{animation:none}.slide{transition:none}}
+.estatico .a{opacity:1!important;transform:none!important;animation:none!important}
+.estatico .slide{transition:none!important}
+
+/* cabecera común */
+.hd{position:absolute;left:10rem;top:6.4rem;right:36rem}
+.kick{display:flex;align-items:center;gap:1.4rem;font-size:3.2rem;font-weight:500;color:var(--rojo-t);line-height:1.1}
+.kick .acc{height:2.8rem;width:auto}
+.hd h2{margin:1rem 0 0;font-size:5.6rem;line-height:1.08;font-weight:700;letter-spacing:-.01em;white-space:nowrap}
+.hd h2 em{font-style:normal;color:var(--rojo-t)}
+#logo{position:absolute;right:9rem;top:6.4rem;width:24rem;z-index:5;transition:opacity .3s}
+#deck.portada #logo{opacity:0}
+
+/* pie */
+#pie{position:absolute;right:9rem;bottom:1.6rem;height:7rem;z-index:6;display:flex;align-items:center;gap:1.4rem}
+#num{font-variant-numeric:tabular-nums;color:var(--gris);font-size:3.2rem;margin-right:1rem}
+#pie button{height:6.4rem;min-width:6.4rem;border-radius:4rem;border:.2rem solid var(--linea);background:#fff;display:flex;align-items:center;justify-content:center;gap:1rem;font-size:3.2rem;color:var(--gris);padding:0 1.4rem;transition:.2s}
+#pie button:hover{border-color:var(--rojo);color:var(--rojo-t)}
+#pie button.pill{padding:0 2.4rem}
+#pie button svg{font-size:3rem}
+#prog{position:absolute;left:0;bottom:0;height:.8rem;background:var(--rojo);z-index:7;transition:width .5s cubic-bezier(.2,.75,.2,1)}
+#aviso{position:absolute;left:50%;bottom:11rem;transform:translate(-50%,1rem);background:var(--tinta);color:#fff;font-size:3.2rem;padding:1.6rem 3.2rem;border-radius:4rem;z-index:20;opacity:0;pointer-events:none;transition:.3s;white-space:nowrap}
+#aviso.on{opacity:.94;transform:translate(-50%,0)}
+
+/* ---------- 1. Portada ---------- */
+.s-portada .big-acc{position:absolute;top:0;left:106rem;height:108rem;width:auto}
+#deck.portada #num{color:#fff}
+.s-portada .logo-p{position:absolute;left:12rem;top:9rem;width:34rem}
+.s-portada .tx{position:absolute;left:12rem;top:27rem;width:96rem}
+.s-portada h1{margin:2rem 0 0;font-size:9.6rem;line-height:1.02;font-weight:700;letter-spacing:-.02em}
+.s-portada h1 em{font-style:normal;color:var(--rojo-t)}
+.s-portada .sub{margin:2.8rem 0 0;font-size:3.6rem;line-height:1.35;color:var(--gris);max-width:84rem}
+.s-portada .ir-lista{position:absolute;left:12rem;top:68rem;display:grid;grid-template-columns:auto auto;gap:1.4rem 1.6rem}
+.ir-btn{display:flex;align-items:center;gap:1.4rem;font-size:3.2rem;font-weight:500;padding:1.4rem 2.4rem;border-radius:5rem;border:.2rem solid var(--linea);background:#fff;color:var(--tinta);text-align:left;transition:.2s}
+.ir-btn b{color:var(--rojo-t)}
+.ir-btn svg{color:var(--rojo-t);font-size:3rem;transition:transform .2s}
+.ir-btn:hover{border-color:var(--rojo);box-shadow:0 1rem 2.4rem rgba(195,38,31,.12)}
+.ir-btn:hover svg{transform:translateX(.6rem)}
+.chip{display:inline-flex;align-items:center;gap:1.2rem;font-size:3.2rem;padding:1.1rem 2.2rem;border-radius:4rem;background:var(--suave);color:var(--gris);font-weight:500}
+
+/* ---------- 2. Punto de partida ---------- */
+.antes-despues{position:absolute;left:10rem;right:10rem;top:23rem;display:grid;grid-template-columns:38rem 1fr 6rem 1fr;row-gap:1.6rem;align-items:stretch}
+.ad-h{font-size:3.2rem;font-weight:700;padding:0 0 .2rem 2.8rem;color:var(--gris2)}
+.ad-h.n{color:var(--rojo-t)}
+.ad-t{display:flex;align-items:center;gap:1.6rem;font-size:3.4rem;font-weight:700}
+.ad-t .ic{width:6.4rem;height:6.4rem;border-radius:1.6rem;background:var(--rojo-s);color:var(--rojo-t);display:grid;place-items:center;font-size:3.4rem;flex:none}
+.ad-a{background:var(--suave);border-radius:1.8rem;padding:2rem 2.6rem;font-size:3.2rem;line-height:1.3;color:var(--gris);display:flex;align-items:center}
+.ad-f{display:grid;place-items:center;color:var(--rojo);font-size:4rem}
+.ad-n{background:#fff;border:.2rem solid var(--linea);border-left:.9rem solid var(--rojo);border-radius:1.8rem;padding:2rem 2.6rem;font-size:3.2rem;line-height:1.3;font-weight:500;display:flex;align-items:center}
+
+/* ---------- 3. Mapa ---------- */
+.mapa{position:absolute;left:10rem;right:10rem;top:23rem;display:grid;grid-template-columns:repeat(4,1fr);gap:2.6rem}
+.mcard{position:relative;text-align:left;background:#fff;border:.2rem solid var(--linea);border-radius:2.4rem;padding:3.2rem 3rem 3rem;height:48rem;display:flex;flex-direction:column;transition:transform .25s,border-color .25s,box-shadow .25s}
+.mcard:hover{transform:translateY(-.8rem);border-color:var(--rojo);box-shadow:0 2rem 4rem rgba(195,38,31,.12)}
+.mcard .n{font-size:8rem;line-height:1;font-weight:400;color:var(--rojo-t);letter-spacing:-.03em}
+.mcard .acc{position:absolute;right:3rem;top:3.8rem;height:4rem;width:auto}
+.mcard h3{margin:2.4rem 0 1.2rem;font-size:3.8rem;line-height:1.12;font-weight:700}
+.mcard p{margin:0;font-size:3.2rem;line-height:1.32;color:var(--gris)}
+.mcard .ir{margin-top:auto;display:flex;align-items:center;gap:1rem;font-size:3.2rem;font-weight:700;color:var(--rojo-t)}
+.comun{position:absolute;left:10rem;right:10rem;top:75rem;display:flex;flex-wrap:wrap;align-items:center;gap:1.4rem 1.4rem;border-top:.2rem solid var(--linea);padding-top:2.6rem}
+.comun .lbl{font-size:3.2rem;color:var(--gris);font-weight:700;margin-right:.6rem}
+.comun .chip{background:#fff;border:.2rem solid var(--linea);color:var(--tinta)}
+.comun .chip svg{color:var(--rojo-t)}
+
+/* ---------- Beneficios ---------- */
+.etq{position:absolute;left:10rem;display:flex;align-items:center;gap:1.2rem;font-size:3.2rem;font-weight:700;color:var(--rojo-t)}
+.etq .m{width:4.4rem;height:4.4rem;border-radius:50%;display:grid;place-items:center;background:var(--rojo);color:#fff;font-size:2.8rem}
+.etq.g{color:var(--gris)}
+.etq.g .m{background:var(--gris2)}
+.etq.e1{top:22.6rem}
+.etq.e2{top:72.4rem}
+.claves{position:absolute;left:10rem;right:10rem;top:29rem;display:grid;grid-template-columns:repeat(var(--n,4),1fr);gap:2.4rem}
+.clave{position:relative;background:#fff;border:.2rem solid var(--rojo);border-radius:2.2rem;padding:3.4rem 2.8rem 2.8rem;overflow:hidden;box-shadow:0 1.6rem 3.6rem rgba(195,38,31,.10);height:40rem}
+.clave::before{content:"";position:absolute;left:0;top:0;right:0;height:.9rem;background:var(--rojo)}
+.clave .ic{width:6.4rem;height:6.4rem;border-radius:1.6rem;background:var(--rojo);color:#fff;display:grid;place-items:center;font-size:3.4rem}
+.clave h3{margin:2.2rem 0 1.1rem;font-size:3.6rem;line-height:1.12;font-weight:700}
+.clave p{margin:0;font-size:3.2rem;line-height:1.3;color:var(--gris)}
+.extras{position:absolute;left:10rem;right:10rem;top:79rem;display:grid;grid-template-columns:repeat(4,1fr);gap:2.4rem}
+.extra{display:flex;align-items:center;gap:1.6rem;background:var(--suave);border-radius:1.8rem;padding:1.8rem 2.2rem;font-size:3.2rem;font-weight:500;line-height:1.2;min-height:11rem}
+.extra svg{color:var(--gris);font-size:3.8rem}
+
+/* ---------- 5. Flujo portafolio ---------- */
+.flujo{position:absolute;left:10rem;right:10rem;top:23.5rem;display:flex;align-items:center;justify-content:space-between}
+.caja{border:.2rem solid var(--linea);border-radius:2.4rem;padding:3.2rem 3rem;background:#fff}
+.caja .ic{font-size:6rem;color:var(--rojo-t)}
+.caja h3{margin:1.8rem 0 1rem;font-size:3.8rem;font-weight:700;line-height:1.12}
+.caja p{margin:0;font-size:3.2rem;line-height:1.3;color:var(--gris)}
+.caja.motor{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.caja.motor .ic,.caja.motor p{color:#fff}
+.flecha{flex:none;width:8rem;display:grid;place-items:center;color:var(--rojo);font-size:5rem}
+.salidas{display:flex;flex-direction:column;gap:1.4rem;width:60rem;flex:none}
+.salidas .caja{display:flex;gap:2.4rem;align-items:center;padding:2.4rem 2.8rem;border-color:var(--rojo)}
+.salidas .caja .ic{font-size:5.4rem}
+.salidas .caja h3{margin:0 0 .6rem;font-size:3.4rem}
+.sinc{align-self:center;display:flex;align-items:center;gap:1rem;font-size:3.2rem;font-weight:500;color:var(--rojo-t);background:var(--rojo-s);padding:1rem 2.4rem;border-radius:4rem}
+.resultado{position:absolute;left:10rem;right:10rem;top:74rem;display:grid;grid-template-columns:repeat(3,1fr);gap:2.4rem}
+.res{display:flex;align-items:center;gap:2.6rem;padding:2.4rem 3rem;border-radius:2rem;background:var(--suave)}
+.res b{font-size:8rem;line-height:1;color:var(--rojo-t);font-weight:700}
+.res span{font-size:3.2rem;line-height:1.25;color:var(--gris)}
+
+/* ---------- Demos ---------- */
+.s-demo .hd h2{font-size:4.8rem}
+.barra-demo{position:absolute;left:10rem;right:10rem;top:19.6rem;display:flex;align-items:center;gap:1.6rem}
+.tabs{display:flex;gap:.6rem;background:var(--suave);padding:.6rem;border-radius:4rem}
+.tabs button{border:0;background:transparent;font-size:3.2rem;font-weight:500;padding:1rem 2.6rem;border-radius:4rem;color:var(--gris);transition:.2s;white-space:nowrap}
+.tabs button.on{background:#fff;color:var(--rojo-t);box-shadow:0 .3rem 1rem rgba(0,0,0,.08)}
+.barra-demo .esp{flex:1}
+.vivo{display:flex;align-items:center;gap:1.1rem;font-size:3.2rem;font-weight:700;color:var(--rojo-t);white-space:nowrap}
+.vivo i{width:1.6rem;height:1.6rem;border-radius:50%;background:var(--rojo);animation:late 1.6s infinite}
+@keyframes late{0%{box-shadow:0 0 0 0 rgba(225,38,29,.5)}70%{box-shadow:0 0 0 1.4rem rgba(225,38,29,0)}100%{box-shadow:0 0 0 0 rgba(225,38,29,0)}}
+.demo-tag{font-size:3.2rem;color:var(--gris);white-space:nowrap}
+.navegador{position:absolute;left:10rem;right:10rem;top:29rem;bottom:10.4rem;border:.2rem solid var(--linea);border-radius:1.8rem;overflow:hidden;background:#fff;box-shadow:0 2.4rem 5rem rgba(29,29,27,.10);display:flex;flex-direction:column}
+.navegador .bar{height:6.6rem;flex:none;background:var(--suave);border-bottom:.15rem solid var(--linea);display:flex;align-items:center;gap:1rem;padding:0 1.6rem}
+.navegador .bar i{width:1.4rem;height:1.4rem;border-radius:50%;background:#D5D7D6;flex:none}
+.navegador .url{margin-left:1rem;flex:1;min-width:0;background:#fff;border-radius:3rem;padding:.6rem 2rem;font-size:3.2rem;color:var(--gris);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;display:flex;align-items:center;gap:1rem}
+.navegador .url svg{color:var(--ok)}
+.navegador .url .u{overflow:hidden;text-overflow:ellipsis}
+.btn-s{display:flex;align-items:center;gap:1rem;border:.2rem solid var(--linea);background:#fff;font-size:3.2rem;font-weight:500;padding:.6rem 2rem;border-radius:4rem;color:var(--gris);transition:.2s;white-space:nowrap;flex:none}
+.btn-s:hover{border-color:var(--rojo);color:var(--rojo-t)}
+.btn-s.prim{background:var(--rojo-t);border-color:var(--rojo-t);color:#fff}
+.navegador .salir{display:none}
+.view{position:relative;flex:1;min-height:0;background:#fff}
+.pane{position:absolute;inset:0;display:none}
+.pane.on{display:flex}
+.pane > iframe{border:0;width:100%;height:100%;display:block;background:#fff}
+.pane.duo{gap:.3rem;background:var(--linea)}
+.pane.duo > div{position:relative;display:flex;flex-direction:column;background:#fff}
+.pane.duo .et{flex:none;font-size:3.2rem;font-weight:700;color:var(--rojo-t);padding:.8rem 2rem;background:#fff;border-bottom:.15rem solid var(--linea)}
+.pane.duo iframe{flex:1;border:0;width:100%}
+.pane.cel{justify-content:center;align-items:center;background:var(--suave);gap:7rem}
+.cargando{position:absolute;inset:0;display:grid;place-items:center;font-size:3.2rem;color:var(--gris2);pointer-events:none}
+.navegador:fullscreen{border-radius:0;border:0}
+.navegador:fullscreen .salir{display:flex}
+.navegador:fullscreen .bar{height:52px;padding:0 16px;gap:10px}
+.navegador:fullscreen .bar i{width:12px;height:12px}
+.navegador:fullscreen .url{font-size:16px;padding:6px 16px}
+.navegador:fullscreen .btn-s{font-size:16px;padding:8px 16px}
+.navegador:fullscreen .pane.duo .et{font-size:16px;padding:6px 16px}
+
+/* teléfono con proporción real (390 × 844 px); el contenido se escala para caber */
+.tel{position:relative;height:71rem;aspect-ratio:390/844;border:1rem solid var(--tinta);border-radius:4.8rem;overflow:hidden;background:#fff;box-shadow:0 3rem 6rem rgba(29,29,27,.18);flex:none;box-sizing:content-box}
+.tel::after{content:"";position:absolute;left:50%;top:1.2rem;transform:translateX(-50%);width:9rem;height:2.6rem;border-radius:2rem;background:var(--tinta);z-index:2;pointer-events:none}
+.tel iframe{position:absolute;left:0;top:0;border:0;width:390px;height:844px;transform-origin:0 0;display:block}
+.tel .scroll{position:absolute;inset:0;overflow-y:auto;scrollbar-width:none}
+.tel .scroll::-webkit-scrollbar{display:none}
+.tel .scroll img{display:block;width:100%}
+.pane.cel .tel{height:calc(100% - 6rem)}
+.pane.cel .nota-cel{max-width:56rem;font-size:3.2rem;line-height:1.35;color:var(--gris)}
+.pane.cel .nota-cel b{display:block;font-size:4rem;color:var(--tinta);margin-bottom:1.6rem;line-height:1.15}
+
+/* ---------- 7. Antes / después tarjeta ---------- */
+.comparar{position:absolute;left:10rem;right:10rem;top:19rem;bottom:9rem;display:grid;grid-template-columns:1fr auto auto 1fr;gap:4.4rem;align-items:center}
+.col-tel{display:flex;flex-direction:column;align-items:center;gap:1.4rem}
+.sello{font-size:3.2rem;font-weight:700;padding:.6rem 2.4rem;border-radius:4rem;background:var(--suave);color:var(--gris)}
+.sello.n{background:var(--rojo);color:#fff}
+.marcas{display:flex;flex-direction:column;gap:2.6rem}
+.marcas h4{margin:0;font-size:3.2rem;font-weight:700;color:var(--gris2)}
+.marcas.si h4{color:var(--rojo-t)}
+.marca{display:flex;gap:1.6rem;align-items:flex-start;font-size:3.2rem;line-height:1.25}
+.marca .m{width:4.8rem;height:4.8rem;border-radius:50%;display:grid;place-items:center;flex:none;font-size:2.8rem;color:#fff;background:var(--gris2)}
+.marca.si .m{background:var(--rojo)}
+.marca b{display:block;color:var(--tinta)}
+.marca.no{color:var(--gris)}
+.marca.no b{color:var(--gris)}
+.marca .url-t{font-weight:700;color:var(--rojo-t);display:block;word-break:break-word}
+.marca.no .url-t{color:var(--gris);text-decoration:line-through;text-decoration-thickness:.2rem}
+.nota{font-size:3.2rem;line-height:1.25;color:var(--gris2);margin:0;padding-left:6.4rem}
+
+/* ---------- 11. Ciclo POI ---------- */
+.ciclo{position:absolute;left:10rem;right:10rem;top:23.5rem;display:flex;align-items:stretch}
+.paso{flex:1;border:.2rem solid var(--linea);border-radius:2.4rem;padding:3rem 2.8rem;background:#fff;position:relative}
+.paso .k{width:6rem;height:6rem;border-radius:50%;background:var(--rojo);color:#fff;display:grid;place-items:center;font-size:3.2rem;font-weight:700}
+.paso .ic{position:absolute;right:2.8rem;top:3rem;font-size:5rem;color:var(--gris2)}
+.paso h3{margin:2.2rem 0 1rem;font-size:3.6rem;font-weight:700;line-height:1.12}
+.paso p{margin:0;font-size:3.2rem;line-height:1.3;color:var(--gris)}
+.paso.dest{background:var(--rojo);border-color:var(--rojo);color:#fff}
+.paso.dest .k{background:#fff;color:var(--rojo-t)}
+.paso.dest .ic,.paso.dest p{color:#fff}
+.ciclo .flecha{width:6rem;font-size:4rem}
+.retorno{position:absolute;left:10rem;right:10rem;top:59rem;height:8rem}
+.retorno > svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.retorno .lbl{position:absolute;left:50%;top:4rem;transform:translate(-50%,-50%);background:#fff;padding:0 2.6rem;font-size:3.4rem;font-weight:700;color:var(--rojo-t);white-space:nowrap;display:flex;gap:1.4rem;align-items:center}
+.franja{position:absolute;left:10rem;right:10rem;top:71rem;display:grid;grid-template-columns:1fr 1.25fr;gap:2.4rem}
+.franja > div{background:var(--suave);border-radius:2rem;padding:2.4rem 3rem}
+.franja h4{margin:0 0 1.6rem;font-size:3.2rem;color:var(--gris);font-weight:700}
+.semaf{display:flex;flex-direction:column;gap:1rem;font-size:3.2rem}
+.semaf span{display:flex;align-items:center;gap:1.4rem}
+.semaf i{width:2.8rem;height:2.8rem;border-radius:50%;display:inline-block}
+.equipos{display:flex;flex-wrap:wrap;gap:1.2rem}
+.equipos .chip{background:#fff;padding:.8rem 2rem}
+
+/* ---------- 15. Cierre ---------- */
+.cierre{position:absolute;left:10rem;right:10rem;top:21.5rem;display:grid;grid-template-columns:1.15fr 1fr;gap:4.4rem}
+.cierre h4{margin:0 0 1.8rem;font-size:3.2rem;color:var(--rojo-t);font-weight:700}
+.resumen{display:flex;flex-direction:column;gap:1.4rem}
+.fila{display:grid;grid-template-columns:7rem 1fr;gap:2rem;align-items:center;padding:1.8rem 2.6rem;border:.2rem solid var(--linea);border-radius:2rem;cursor:pointer;transition:.2s;text-align:left;background:#fff}
+.fila:hover{border-color:var(--rojo)}
+.fila .n{font-size:5rem;color:var(--rojo-t);line-height:1}
+.fila b{display:block;font-size:3.6rem;margin-bottom:.3rem;color:var(--tinta)}
+.fila .d{display:block;font-size:3.2rem;color:var(--gris);line-height:1.25}
+.pasos{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:1.4rem;counter-reset:p}
+.pasos li{counter-increment:p;display:flex;gap:2rem;align-items:center;background:var(--suave);border-radius:2rem;padding:1.8rem 2.6rem;font-size:3.2rem;line-height:1.25;color:var(--gris);min-height:12.4rem}
+.pasos li::before{content:counter(p);flex:none;width:5.4rem;height:5.4rem;border-radius:50%;background:var(--rojo);color:#fff;display:grid;place-items:center;font-weight:700;font-size:3.2rem}
+.pasos li b{color:var(--tinta);display:block;font-size:3.6rem;margin-bottom:.3rem}
+.gracias{position:absolute;left:10rem;bottom:2.4rem;display:flex;align-items:center;gap:2rem;font-size:6rem;font-weight:700}
+.gracias .acc{height:5.4rem;width:auto}
+</style>
+</head>
+<body>
+
+<!-- Iconos -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <symbol id="globo" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3c2.5 2.7 3.8 5.7 3.8 9s-1.3 6.3-3.8 9c-2.5-2.7-3.8-5.7-3.8-9S9.5 5.7 12 3z"/></symbol>
+    <symbol id="nube" viewBox="0 0 24 24"><path d="M7 19h10a4.5 4.5 0 0 0 .7-8.95A6 6 0 0 0 6.1 9.6 4.7 4.7 0 0 0 7 19z"/></symbol>
+    <symbol id="hoja" viewBox="0 0 24 24"><rect x="4" y="3" width="16" height="18" rx="2"/><path d="M4 9h16M4 15h16M10 3v18"/></symbol>
+    <symbol id="sinc" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.3-4.9L4 8M4 4v4h4M4 13a8 8 0 0 0 14.3 4.9L20 16M20 20v-4h-4"/></symbol>
+    <symbol id="doc" viewBox="0 0 24 24"><path d="M14 3H7a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h6"/></symbol>
+    <symbol id="pantalla" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M8 20h8M12 16v4"/></symbol>
+    <symbol id="present" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="12" rx="2"/><path d="M7 8h6M7 11h9M8 20h8M12 16v4"/></symbol>
+    <symbol id="capas" viewBox="0 0 24 24"><path d="M12 3 3 8l9 5 9-5-9-5zM3 13l9 5 9-5M3 17.5l9 5 9-5"/></symbol>
+    <symbol id="rayo" viewBox="0 0 24 24"><path d="M13 2 4 14h7l-1 8 9-12h-7z"/></symbol>
+    <symbol id="enlace" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/></symbol>
+    <symbol id="personas" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20a6.5 6.5 0 0 1 13 0M16 4.5a3.5 3.5 0 0 1 0 7M18 14.5a6.5 6.5 0 0 1 3.5 5.5"/></symbol>
+    <symbol id="infinito" viewBox="0 0 24 24"><path d="M12 12c-2-2.7-3.8-4-5.5-4a4 4 0 0 0 0 8c1.7 0 3.5-1.3 5.5-4zm0 0c2 2.7 3.8 4 5.5 4a4 4 0 0 0 0-8c-1.7 0-3.5 1.3-5.5 4z"/></symbol>
+    <symbol id="subir" viewBox="0 0 24 24"><path d="M12 15V3M7 8l5-5 5 5M4 15v4a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-4"/></symbol>
+    <symbol id="ajustes" viewBox="0 0 24 24"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></symbol>
+    <symbol id="qr" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><path d="M14 14h3v3h-3zM20.5 14v.01M17 20.5h4M14 20.5v.01"/></symbol>
+    <symbol id="barras" viewBox="0 0 24 24"><path d="M4 20h16M7 16v-5M12 16V6M17 16v-8"/></symbol>
+    <symbol id="numeral" viewBox="0 0 24 24"><path d="M5 9h14M5 15h14M10 4 8 20M16 4l-2 16"/></symbol>
+    <symbol id="ojo" viewBox="0 0 24 24"><path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></symbol>
+    <symbol id="semaforo" viewBox="0 0 24 24"><rect x="8" y="2" width="8" height="20" rx="4"/><circle cx="12" cy="7" r="1.4"/><circle cx="12" cy="12" r="1.4"/><circle cx="12" cy="17" r="1.4"/></symbol>
+    <symbol id="organi" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="5" rx="1"/><rect x="3" y="16" width="6" height="5" rx="1"/><rect x="15" y="16" width="6" height="5" rx="1"/><path d="M12 8v4M6 16v-4h12v4"/></symbol>
+    <symbol id="reloj" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="lista" viewBox="0 0 24 24"><path d="M10 6h10M10 12h10M10 18h10M3.5 6l1.5 1.5L7.5 5M3.5 12l1.5 1.5 2.5-2.5M3.5 18l1.5 1.5 2.5-2.5"/></symbol>
+    <symbol id="diana" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="5"/><circle cx="12" cy="12" r="1"/></symbol>
+    <symbol id="gantt" viewBox="0 0 24 24"><path d="M4 4v16h16"/><path d="M8 8h6M10 12h8M7 16h5"/></symbol>
+    <symbol id="alerta" viewBox="0 0 24 24"><path d="M12 3 2 20h20z"/><path d="M12 10v4M12 17v.01"/></symbol>
+    <symbol id="check" viewBox="0 0 24 24"><path d="M5 12.5 10 17 19 7"/></symbol>
+    <symbol id="equis" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+    <symbol id="flecha" viewBox="0 0 24 24"><path d="M5 12h14M13 6l6 6-6 6"/></symbol>
+    <symbol id="ampliar" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></symbol>
+    <symbol id="recargar" viewBox="0 0 24 24"><path d="M20 12a8 8 0 1 1-2.3-5.7L20 8M20 3v5h-5"/></symbol>
+    <symbol id="izq" viewBox="0 0 24 24"><path d="M15 5l-7 7 7 7"/></symbol>
+    <symbol id="der" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="cuadros" viewBox="0 0 24 24"><rect x="4" y="4" width="7" height="7" rx="1"/><rect x="13" y="4" width="7" height="7" rx="1"/><rect x="4" y="13" width="7" height="7" rx="1"/><rect x="13" y="13" width="7" height="7" rx="1"/></symbol>
+    <symbol id="escudo" viewBox="0 0 24 24"><path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6z"/><path d="M8.5 12l2.5 2.5 4.5-5"/></symbol>
+    <symbol id="medidor" viewBox="0 0 24 24"><path d="M3.5 18a8.5 8.5 0 1 1 17 0"/><path d="M12 18l4.5-5.5M7 18h.01M17 18h.01"/></symbol>
+    <symbol id="bajar" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M4 21h16"/></symbol>
+    <symbol id="candado" viewBox="0 0 24 24"><rect x="5" y="11" width="14" height="10" rx="2"/><path d="M8 11V7a4 4 0 0 1 8 0v4"/></symbol>
+    <symbol id="celular" viewBox="0 0 24 24"><rect x="6" y="2" width="12" height="20" rx="2.5"/><path d="M11 18h2"/></symbol>
+    <symbol id="usuario" viewBox="0 0 24 24"><circle cx="12" cy="8" r="4"/><path d="M4 21a8 8 0 0 1 16 0"/></symbol>
+    <symbol id="salir" viewBox="0 0 24 24"><path d="M9 4H4v5M15 4h5v5M9 20H4v-5M15 20h5v-5"/></symbol>
+  </defs>
+</svg>
+
+<main id="deck" aria-live="polite">
+  <img id="logo" src="assets/img/logo-proinversion.svg" alt="PROINVERSIÓN">
+
+  <!-- ================= 1. PORTADA ================= -->
+  <section class="slide s-portada" data-titulo="Portada">
+    <svg class="acc big-acc a" style="--d:0" viewBox="0 0 132.66 97.04" aria-hidden="true"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>
+    <img class="logo-p a" style="--d:1" src="assets/img/logo-proinversion.svg" alt="PROINVERSIÓN">
+    <div class="tx">
+      <div class="kick a" style="--d:2">Dirección de Servicios al Inversionista · DSI</div>
+      <h1 class="a" style="--d:3">Soluciones para una gestión <em>más ágil</em></h1>
+      <p class="sub a" style="--d:4">Presentación de herramientas nativas desde los servidores de PROINVERSIÓN</p>
+    </div>
+    <nav class="ir-lista" aria-label="Ir a cada herramienta">
+      <button class="ir-btn a" style="--d:6" data-ir="4"><b>01</b>Presentación de portafolio<svg class="i"><use href="#flecha"/></svg></button>
+      <button class="ir-btn a" style="--d:7" data-ir="7"><b>02</b>Tarjetas virtuales<svg class="i"><use href="#flecha"/></svg></button>
+      <button class="ir-btn a" style="--d:8" data-ir="10"><b>03</b>Dashboard POI<svg class="i"><use href="#flecha"/></svg></button>
+      <button class="ir-btn a" style="--d:9" data-ir="13"><b>04</b>Organización de tareas<svg class="i"><use href="#flecha"/></svg></button>
+    </nav>
+  </section>
+
+  <!-- ================= 2. PUNTO DE PARTIDA ================= -->
+  <section class="slide" data-titulo="El punto de partida">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>El punto de partida</div>
+      <h2 class="a" style="--d:1">De procesos manuales a <em>herramientas propias</em></h2>
+    </div>
+    <div class="antes-despues">
+      <div></div><div class="ad-h a" style="--d:2">Hoy</div><div></div><div class="ad-h n a" style="--d:2">Con las soluciones</div>
+
+      <div class="ad-t a izq" style="--d:3"><span class="ic"><svg class="i"><use href="#present"/></svg></span>Presentaciones</div>
+      <div class="ad-a a" style="--d:3">Un PPT por idioma; cada cifra nueva obliga a rehacer el diseño.</div>
+      <div class="ad-f a" style="--d:4"><svg class="i"><use href="#flecha"/></svg></div>
+      <div class="ad-n a" style="--d:4">Una presentación bilingüe en línea, actualizada desde Excel.</div>
+
+      <div class="ad-t a izq" style="--d:5"><span class="ic"><svg class="i"><use href="#qr"/></svg></span>Tarjetas</div>
+      <div class="ad-a a" style="--d:5">Plataforma de terceros, con dominio ajeno y límites de plan.</div>
+      <div class="ad-f a" style="--d:6"><svg class="i"><use href="#flecha"/></svg></div>
+      <div class="ad-n a" style="--d:6">Tarjetas propias, con dominio institucional y directorio.</div>
+
+      <div class="ad-t a izq" style="--d:7"><span class="ic"><svg class="i"><use href="#barras"/></svg></span>Metas POI</div>
+      <div class="ad-a a" style="--d:7">Métricas dispersas en matrices y conteo manual.</div>
+      <div class="ad-f a" style="--d:8"><svg class="i"><use href="#flecha"/></svg></div>
+      <div class="ad-n a" style="--d:8">Un tablero único, con conteo automático por equipo.</div>
+
+      <div class="ad-t a izq" style="--d:9"><span class="ic"><svg class="i"><use href="#gantt"/></svg></span>Encargos</div>
+      <div class="ad-a a" style="--d:9">Sin una vista común de quién lleva qué ni de los plazos.</div>
+      <div class="ad-f a" style="--d:10"><svg class="i"><use href="#flecha"/></svg></div>
+      <div class="ad-n a" style="--d:10">Carga del equipo, plazos y tiempos a la vista.</div>
+    </div>
+  </section>
+
+  <!-- ================= 3. MAPA ================= -->
+  <section class="slide" data-titulo="Las 4 herramientas" id="mapa">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>Las herramientas</div>
+      <h2 class="a" style="--d:1">Cuatro soluciones, <em>un mismo estándar</em></h2>
+    </div>
+    <div class="mapa">
+      <button class="mcard a" style="--d:2" data-ir="4"><span class="n">01</span><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg><h3>Presentación de portafolio</h3><p>Bilingüe, en línea y alimentada desde Excel.</p><span class="ir">Ver <svg class="i"><use href="#flecha"/></svg></span></button>
+      <button class="mcard a" style="--d:3" data-ir="7"><span class="n">02</span><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg><h3>Tarjetas virtuales</h3><p>Con QR, directorio propio y dominio institucional.</p><span class="ir">Ver <svg class="i"><use href="#flecha"/></svg></span></button>
+      <button class="mcard a" style="--d:4" data-ir="10"><span class="n">03</span><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg><h3>Dashboard POI</h3><p>Metas por equipo, listas para TV y jefaturas.</p><span class="ir">Ver <svg class="i"><use href="#flecha"/></svg></span></button>
+      <button class="mcard a" style="--d:5" data-ir="13"><span class="n">04</span><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg><h3>Organización de tareas</h3><p>Encargos, plazos y carga de cada equipo.</p><span class="ir">Ver <svg class="i"><use href="#flecha"/></svg></span></button>
+    </div>
+    <div class="comun a" style="--d:7">
+      <span class="lbl">Lo que comparten:</span>
+      <span class="chip"><svg class="i"><use href="#escudo"/></svg>Desarrollo interno</span>
+      <span class="chip"><svg class="i"><use href="#candado"/></svg>Sin costo de licencias</span>
+      <span class="chip"><svg class="i"><use href="#capas"/></svg>Identidad institucional</span>
+      <span class="chip"><svg class="i"><use href="#rayo"/></svg>Sin instalar software</span>
+      <span class="chip"><svg class="i"><use href="#celular"/></svg>Celular, laptop y TV</span>
+    </div>
+  </section>
+
+  <!-- ================= 4. PORTAFOLIO · BENEFICIOS ================= -->
+  <section class="slide" data-titulo="Presentación de portafolio">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>01 · Presentación de portafolio</div>
+      <h2 class="a" style="--d:1">Una presentación, <em>dos idiomas</em>, siempre al día</h2>
+    </div>
+    <div class="etq e1 a" style="--d:2"><span class="m"><svg class="i"><use href="#check"/></svg></span>Ventajas clave</div>
+    <div class="claves" style="--n:4">
+      <div class="clave a" style="--d:2"><div class="ic"><svg class="i"><use href="#globo"/></svg></div><h3>Español e inglés en simultáneo</h3><p>Cambia de idioma al instante, sin duplicar archivos.</p></div>
+      <div class="clave a" style="--d:3"><div class="ic"><svg class="i"><use href="#nube"/></svg></div><h3>Publicada en línea</h3><p>Se abre con un enlace, desde cualquier navegador.</p></div>
+      <div class="clave a" style="--d:4"><div class="ic"><svg class="i"><use href="#hoja"/></svg></div><h3>Cifras desde un Excel</h3><p>Los equipos actualizan datos sin tocar el diseño.</p></div>
+      <div class="clave a" style="--d:5"><div class="ic"><svg class="i"><use href="#reloj"/></svg></div><h3>Menos retrabajo</h3><p>Un cambio de cifra se resuelve en minutos.</p></div>
+    </div>
+    <div class="etq e2 g a" style="--d:6"><span class="m"><svg class="i"><use href="#check"/></svg></span>Además</div>
+    <div class="extras">
+      <div class="extra a" style="--d:7"><svg class="i"><use href="#present"/></svg>Vista del presentador</div>
+      <div class="extra a" style="--d:8"><svg class="i"><use href="#pantalla"/></svg>Funciona sin internet</div>
+      <div class="extra a" style="--d:9"><svg class="i"><use href="#doc"/></svg>PDF en un clic</div>
+      <div class="extra a" style="--d:10"><svg class="i"><use href="#capas"/></svg>Imagen homogénea</div>
+    </div>
+  </section>
+
+  <!-- ================= 5. PORTAFOLIO · CÓMO FUNCIONA ================= -->
+  <section class="slide" data-titulo="Presentación de portafolio">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>01 · Cómo funciona</div>
+      <h2 class="a" style="--d:1">Cambian los datos; <em>el diseño se mantiene</em></h2>
+    </div>
+    <div class="flujo">
+      <div class="caja a" style="--d:2;width:40rem"><div class="ic"><svg class="i"><use href="#hoja"/></svg></div><h3>Excel de datos</h3><p>Los equipos registran cifras y textos en ES y EN.</p></div>
+      <div class="flecha a" style="--d:3"><svg class="i"><use href="#flecha"/></svg></div>
+      <div class="caja motor a" style="--d:4;width:42rem"><div class="ic"><svg class="i"><use href="#capas"/></svg></div><h3>Presentación en línea</h3><p>Aplica sola el diseño, los gráficos y las animaciones.</p></div>
+      <div class="flecha a" style="--d:5"><svg class="i"><use href="#flecha"/></svg></div>
+      <div class="salidas">
+        <div class="caja a" style="--d:6"><div class="ic"><svg class="i"><use href="#pantalla"/></svg></div><div><h3>Pantalla de la audiencia</h3><p>Botón ES / EN siempre a mano.</p></div></div>
+        <div class="sinc a" style="--d:7"><svg class="i"><use href="#sinc"/></svg>Sincronizadas</div>
+        <div class="caja a" style="--d:8"><div class="ic"><svg class="i"><use href="#present"/></svg></div><div><h3>Laptop del presentador</h3><p>Notas y cronómetro.</p></div></div>
+      </div>
+    </div>
+    <div class="resultado">
+      <div class="res a" style="--d:9"><b>1</b><span>archivo de datos para todo</span></div>
+      <div class="res a" style="--d:10"><b>2</b><span>idiomas en la misma presentación</span></div>
+      <div class="res a" style="--d:11"><b>0</b><span>cambios de diseño por cifra</span></div>
+    </div>
+  </section>
+
+  <!-- ================= 6. PORTAFOLIO · DEMO ================= -->
+  <section class="slide s-demo" data-titulo="Presentación de portafolio">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>01 · Demostración en vivo</div>
+      <h2 class="a" style="--d:1">Presentación de portafolio</h2>
+    </div>
+    <div class="barra-demo a" style="--d:2">
+      <div class="tabs">
+        <button class="on" data-tab="aud">Audiencia</button>
+        <button data-tab="pre">Presentador</button>
+        <button data-tab="duo">Ambas sincronizadas</button>
+      </div>
+      <span class="esp"></span>
+      <span class="vivo"><i></i>En vivo</span>
+    </div>
+    <div class="navegador a" style="--d:3">
+      <div class="bar"><i></i><i></i><i></i><span class="url"><svg class="i"><use href="#candado"/></svg><span class="u"></span></span>
+        <button class="btn-s" data-acc="recargar"><svg class="i"><use href="#recargar"/></svg>Recargar</button>
+        <button class="btn-s" data-acc="ampliar"><svg class="i"><use href="#ampliar"/></svg>Ampliar</button>
+        <button class="btn-s prim salir" data-acc="salir"><svg class="i"><use href="#salir"/></svg>Volver a la presentación</button>
+      </div>
+      <div class="view">
+        <div class="pane on" data-pane="aud" data-url="/portafolio-app-pa-oxi/salidas/cartera-app-pa-html/audiencia.html"><div class="cargando">Cargando herramienta…</div><iframe title="Presentación de portafolio: vista de la audiencia" data-src="https://jfmoggartoff-cloud.github.io/portafolio-app-pa-oxi/salidas/cartera-app-pa-html/audiencia.html"></iframe></div>
+        <div class="pane" data-pane="pre" data-url="/portafolio-app-pa-oxi/salidas/cartera-app-pa-html/presentador.html"><div class="cargando">Cargando herramienta…</div><iframe title="Presentación de portafolio: vista del presentador" data-src="https://jfmoggartoff-cloud.github.io/portafolio-app-pa-oxi/salidas/cartera-app-pa-html/presentador.html"></iframe></div>
+        <div class="pane duo" data-pane="duo" data-url="/portafolio-app-pa-oxi/ · presentador + audiencia">
+          <div style="flex:1.35"><div class="et">Presentador · laptop</div><iframe title="Vista del presentador sincronizada" data-src="https://jfmoggartoff-cloud.github.io/portafolio-app-pa-oxi/salidas/cartera-app-pa-html/presentador.html"></iframe></div>
+          <div style="flex:1"><div class="et">Audiencia · pantalla</div><iframe title="Vista de la audiencia sincronizada" data-src="https://jfmoggartoff-cloud.github.io/portafolio-app-pa-oxi/salidas/cartera-app-pa-html/audiencia.html"></iframe></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 7. TARJETAS · ANTES / AHORA ================= -->
+  <section class="slide" data-titulo="Tarjetas virtuales">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>02 · Tarjetas virtuales</div>
+      <h2 class="a" style="--d:1">Antes y ahora: <em>la tarjeta de la Gerenta General</em></h2>
+    </div>
+    <div class="comparar">
+      <div class="marcas no">
+        <h4 class="a" style="--d:3">Versión anterior</h4>
+        <div class="marca no a izq" style="--d:4"><span class="m"><svg class="i"><use href="#equis"/></svg></span><span><span class="url-t">linko.page/<wbr>mirtharazuri</span>Dominio de un tercero</span></div>
+        <div class="marca no a izq" style="--d:5"><span class="m"><svg class="i"><use href="#equis"/></svg></span><span>Plantilla genérica, con textos cortados</span></div>
+        <div class="marca no a izq" style="--d:6"><span class="m"><svg class="i"><use href="#equis"/></svg></span><span>Sujeta al plan del proveedor</span></div>
+      </div>
+      <div class="col-tel a" style="--d:2">
+        <span class="sello">Antes</span>
+        <div class="tel"><div class="scroll"><img src="assets/img/tarjeta-anterior-linko.jpg" alt="Tarjeta anterior de la Gerenta General en linko.page"></div></div>
+      </div>
+      <div class="col-tel a" style="--d:3">
+        <span class="sello n">Ahora · en vivo</span>
+        <div class="tel"><iframe title="Nueva tarjeta virtual de la Gerenta General" data-src="https://jfmoggartoff-cloud.github.io/tarjetas-virtuales-proinversion/prototipo/mirtha-razuri/"></iframe></div>
+      </div>
+      <div class="marcas si">
+        <h4 class="a" style="--d:6">Nueva versión</h4>
+        <div class="marca si a" style="--d:7"><span class="m"><svg class="i"><use href="#check"/></svg></span><span><span class="url-t">investinperu.pe/<wbr>tarjeta/<wbr>mirtha-razuri*</span>Dominio institucional, con prestigio</span></div>
+        <div class="marca si a" style="--d:8"><span class="m"><svg class="i"><use href="#check"/></svg></span><span><b>Diseño más limpio</b>y legible en el celular</span></div>
+        <div class="marca si a" style="--d:9"><span class="m"><svg class="i"><use href="#check"/></svg></span><span><b>Identidad institucional</b>más presente</span></div>
+        <p class="nota a" style="--d:10">* Dirección prevista en el servidor institucional</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 8. TARJETAS · BENEFICIOS ================= -->
+  <section class="slide" data-titulo="Tarjetas virtuales">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>02 · Tarjetas virtuales</div>
+      <h2 class="a" style="--d:1">Nuestra identidad, <em>en cada contacto</em></h2>
+    </div>
+    <div class="etq e1 a" style="--d:2"><span class="m"><svg class="i"><use href="#check"/></svg></span>Ventajas clave</div>
+    <div class="claves" style="--n:5">
+      <div class="clave a" style="--d:2"><div class="ic"><svg class="i"><use href="#enlace"/></svg></div><h3>Dominio institucional</h3><p>Enlaces propios, que dan prestigio a la imagen.</p></div>
+      <div class="clave a" style="--d:3"><div class="ic"><svg class="i"><use href="#personas"/></svg></div><h3>Directorio propio</h3><p>Todo el equipo en un solo lugar.</p></div>
+      <div class="clave a" style="--d:4"><div class="ic"><svg class="i"><use href="#infinito"/></svg></div><h3>Sin límite de tarjetas</h3><p>Sin depender del plan de un proveedor.</p></div>
+      <div class="clave a" style="--d:5"><div class="ic"><svg class="i"><use href="#subir"/></svg></div><h3>Carga masiva</h3><p>Decenas de colaboradores a la vez, desde Excel.</p></div>
+      <div class="clave a" style="--d:6"><div class="ic"><svg class="i"><use href="#ajustes"/></svg></div><h3>Administrable</h3><p>Altas, cambios y bajas al instante desde el panel.</p></div>
+    </div>
+    <div class="etq e2 g a" style="--d:7"><span class="m"><svg class="i"><use href="#check"/></svg></span>Además</div>
+    <div class="extras">
+      <div class="extra a" style="--d:8"><svg class="i"><use href="#qr"/></svg>QR y «Guardar contacto»</div>
+      <div class="extra a" style="--d:9"><svg class="i"><use href="#globo"/></svg>Bilingüe ES / EN</div>
+      <div class="extra a" style="--d:10"><svg class="i"><use href="#barras"/></svg>Estadísticas de uso</div>
+      <div class="extra a" style="--d:11"><svg class="i"><use href="#celular"/></svg>Pensada para el celular</div>
+    </div>
+  </section>
+
+  <!-- ================= 9. TARJETAS · DEMO ================= -->
+  <section class="slide s-demo" data-titulo="Tarjetas virtuales">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>02 · Demostración en vivo</div>
+      <h2 class="a" style="--d:1">Tarjetas virtuales</h2>
+    </div>
+    <div class="barra-demo a" style="--d:2">
+      <div class="tabs">
+        <button class="on" data-tab="dir">Directorio</button>
+        <button data-tab="tar">Celular</button>
+        <button data-tab="adm">Administración</button>
+      </div>
+      <span class="esp"></span>
+      <span class="demo-tag">Estadísticas de demostración</span>
+      <span class="vivo"><i></i>En vivo</span>
+    </div>
+    <div class="navegador a" style="--d:3">
+      <div class="bar"><i></i><i></i><i></i><span class="url"><svg class="i"><use href="#candado"/></svg><span class="u"></span></span>
+        <button class="btn-s" data-acc="recargar"><svg class="i"><use href="#recargar"/></svg>Recargar</button>
+        <button class="btn-s" data-acc="ampliar"><svg class="i"><use href="#ampliar"/></svg>Ampliar</button>
+        <button class="btn-s prim salir" data-acc="salir"><svg class="i"><use href="#salir"/></svg>Volver a la presentación</button>
+      </div>
+      <div class="view">
+        <div class="pane on" data-pane="dir" data-url="/tarjetas-virtuales-proinversion/prototipo/"><div class="cargando">Cargando herramienta…</div><iframe title="Directorio del equipo PROINVERSIÓN" data-src="https://jfmoggartoff-cloud.github.io/tarjetas-virtuales-proinversion/prototipo/"></iframe></div>
+        <div class="pane cel" data-pane="tar" data-url="/tarjetas-virtuales-proinversion/prototipo/mirtha-razuri/">
+          <div class="tel"><iframe title="Tarjeta virtual en el celular" data-src="https://jfmoggartoff-cloud.github.io/tarjetas-virtuales-proinversion/prototipo/mirtha-razuri/"></iframe></div>
+          <div class="nota-cel"><b>Así la ve el inversionista</b>Al escanear el QR puede llamar, escribir, ver la ubicación o guardar el contacto con un toque.</div>
+        </div>
+        <div class="pane" data-pane="adm" data-url="/tarjetas-virtuales-proinversion/prototipo/admin/"><div class="cargando">Cargando herramienta…</div><iframe title="Panel de administración de tarjetas" data-src="https://jfmoggartoff-cloud.github.io/tarjetas-virtuales-proinversion/prototipo/admin/?entrar=1"></iframe></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 10. POI · BENEFICIOS ================= -->
+  <section class="slide" data-titulo="Dashboard POI">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>03 · Dashboard POI</div>
+      <h2 class="a" style="--d:1">Nuestras metas, <em>medibles y visibles</em></h2>
+    </div>
+    <div class="etq e1 a" style="--d:2"><span class="m"><svg class="i"><use href="#check"/></svg></span>Ventajas clave</div>
+    <div class="claves" style="--n:4">
+      <div class="clave a" style="--d:2"><div class="ic"><svg class="i"><use href="#capas"/></svg></div><h3>Métricas unificadas</h3><p>Una sola fuente y un mismo criterio de conteo.</p></div>
+      <div class="clave a" style="--d:3"><div class="ic"><svg class="i"><use href="#rayo"/></svg></div><h3>Seguimiento rápido</h3><p>Las jefaturas ven el avance de un vistazo y deciden a tiempo.</p></div>
+      <div class="clave a" style="--d:4"><div class="ic"><svg class="i"><use href="#numeral"/></svg></div><h3>Conteo más rápido</h3><p>Los procesos se cuentan solos desde las matrices.</p></div>
+      <div class="clave a" style="--d:5"><div class="ic"><svg class="i"><use href="#ojo"/></svg></div><h3>Incentiva el llenado</h3><p>El avance de cada equipo queda medible y visible.</p></div>
+    </div>
+    <div class="etq e2 g a" style="--d:6"><span class="m"><svg class="i"><use href="#check"/></svg></span>Además</div>
+    <div class="extras">
+      <div class="extra a" style="--d:7"><svg class="i"><use href="#semaforo"/></svg>Semáforo de cumplimiento</div>
+      <div class="extra a" style="--d:8"><svg class="i"><use href="#pantalla"/></svg>Modo TV y laptop</div>
+      <div class="extra a" style="--d:9"><svg class="i"><use href="#usuario"/></svg>Por equipo y responsable</div>
+      <div class="extra a" style="--d:10"><svg class="i"><use href="#bajar"/></svg>Exporta a Excel</div>
+    </div>
+  </section>
+
+  <!-- ================= 11. POI · CICLO ================= -->
+  <section class="slide" data-titulo="Dashboard POI">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>03 · Ciclo de uso</div>
+      <h2 class="a" style="--d:1">Del registro a la decisión, <em>en un ciclo</em></h2>
+    </div>
+    <div class="ciclo">
+      <div class="paso a" style="--d:2"><span class="k">1</span><svg class="i ic"><use href="#hoja"/></svg><h3>Los equipos registran</h3><p>Cada equipo llena su matriz.</p></div>
+      <div class="flecha a" style="--d:3"><svg class="i"><use href="#flecha"/></svg></div>
+      <div class="paso a" style="--d:4"><span class="k">2</span><svg class="i ic"><use href="#numeral"/></svg><h3>El tablero consolida</h3><p>Cuenta procesos y calcula el avance.</p></div>
+      <div class="flecha a" style="--d:5"><svg class="i"><use href="#flecha"/></svg></div>
+      <div class="paso dest a" style="--d:6"><span class="k">3</span><svg class="i ic"><use href="#pantalla"/></svg><h3>El monitor lo muestra</h3><p>Avance por equipo en TV y laptop.</p></div>
+      <div class="flecha a" style="--d:7"><svg class="i"><use href="#flecha"/></svg></div>
+      <div class="paso a" style="--d:8"><span class="k">4</span><svg class="i ic"><use href="#diana"/></svg><h3>Las jefaturas deciden</h3><p>Ajustan prioridades a tiempo.</p></div>
+    </div>
+    <div class="retorno a" style="--d:9">
+      <svg viewBox="0 0 1720 80" preserveAspectRatio="none" aria-hidden="true"><path d="M1510 0 V40 H210 V8" fill="none" stroke="#E1261D" stroke-width="3" stroke-dasharray="10 8" vector-effect="non-scaling-stroke"/><path d="M198 16 L210 0 L222 16" fill="none" stroke="#E1261D" stroke-width="3" vector-effect="non-scaling-stroke"/></svg>
+      <span class="lbl"><svg class="i"><use href="#ojo"/></svg>La visibilidad incentiva el llenado oportuno</span>
+    </div>
+    <div class="franja">
+      <div class="a" style="--d:10"><h4>Semáforo contra la meta anual</h4>
+        <div class="semaf"><span><i style="background:var(--ok)"></i>100 % o más</span><span><i style="background:var(--alerta)"></i>De 80 % a 99 %</span><span><i style="background:var(--rojo)"></i>Menos de 80 %</span></div></div>
+      <div class="a" style="--d:11"><h4>Avance visible por equipo</h4>
+        <div class="equipos"><span class="chip">Promoción</span><span class="chip">Facilitación</span><span class="chip">Internacional</span><span class="chip">Post Inversión</span><span class="chip">Estudios Económicos</span></div></div>
+    </div>
+  </section>
+
+  <!-- ================= 12. POI · DEMO ================= -->
+  <section class="slide s-demo" data-titulo="Dashboard POI">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>03 · Demostración en vivo</div>
+      <h2 class="a" style="--d:1">Dashboard POI</h2>
+    </div>
+    <div class="barra-demo a" style="--d:2">
+      <div class="tabs">
+        <button class="on" data-tab="mon">Monitor TV</button>
+        <button data-tab="por">Portada</button>
+        <button data-tab="adm">Administración</button>
+      </div>
+      <span class="esp"></span>
+      <span class="demo-tag">Administración con contraseña</span>
+      <span class="vivo"><i></i>En vivo</span>
+    </div>
+    <div class="navegador a" style="--d:3">
+      <div class="bar"><i></i><i></i><i></i><span class="url"><svg class="i"><use href="#candado"/></svg><span class="u"></span></span>
+        <button class="btn-s" data-acc="recargar"><svg class="i"><use href="#recargar"/></svg>Recargar</button>
+        <button class="btn-s" data-acc="ampliar"><svg class="i"><use href="#ampliar"/></svg>Ampliar</button>
+        <button class="btn-s prim salir" data-acc="salir"><svg class="i"><use href="#salir"/></svg>Volver a la presentación</button>
+      </div>
+      <div class="view">
+        <div class="pane on" data-pane="mon" data-url="/dashboard_poi_dsi/monitor.html"><div class="cargando">Cargando herramienta…</div><iframe title="Dashboard POI: monitor" data-src="https://jfmoggartoff-cloud.github.io/dashboard_poi_dsi/monitor.html"></iframe></div>
+        <div class="pane" data-pane="por" data-url="/dashboard_poi_dsi/"><div class="cargando">Cargando herramienta…</div><iframe title="Dashboard POI: portada" data-src="https://jfmoggartoff-cloud.github.io/dashboard_poi_dsi/"></iframe></div>
+        <div class="pane" data-pane="adm" data-url="/dashboard_poi_dsi/admin.html"><div class="cargando">Cargando herramienta…</div><iframe title="Dashboard POI: administración" data-src="https://jfmoggartoff-cloud.github.io/dashboard_poi_dsi/admin.html"></iframe></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 13. ENCARGOS · BENEFICIOS ================= -->
+  <section class="slide" data-titulo="Organización de tareas">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>04 · Organización de tareas</div>
+      <h2 class="a" style="--d:1">Quién lleva qué, <em>y para cuándo</em></h2>
+    </div>
+    <div class="etq e1 a" style="--d:2"><span class="m"><svg class="i"><use href="#check"/></svg></span>Ventajas clave</div>
+    <div class="claves" style="--n:5">
+      <div class="clave a" style="--d:2"><div class="ic"><svg class="i"><use href="#organi"/></svg></div><h3>Carga por direcciones</h3><p>Encargos ordenados por dirección y responsable.</p></div>
+      <div class="clave a" style="--d:3"><div class="ic"><svg class="i"><use href="#medidor"/></svg></div><h3>Disponibilidad del equipo</h3><p>La carga muestra quién puede asumir más.</p></div>
+      <div class="clave a" style="--d:4"><div class="ic"><svg class="i"><use href="#reloj"/></svg></div><h3>Tiempos de ejecución</h3><p>Plazos y entregas a la vista de todos.</p></div>
+      <div class="clave a" style="--d:5"><div class="ic"><svg class="i"><use href="#lista"/></svg></div><h3>Seguimiento de tareas</h3><p>Del pendiente a lo entregado, en un tablero.</p></div>
+      <div class="clave a" style="--d:6"><div class="ic"><svg class="i"><use href="#rayo"/></svg></div><h3>Optimización de tiempos</h3><p>Menos pendientes y entregas más oportunas.</p></div>
+    </div>
+    <div class="etq e2 g a" style="--d:7"><span class="m"><svg class="i"><use href="#check"/></svg></span>Además</div>
+    <div class="extras">
+      <div class="extra a" style="--d:8"><svg class="i"><use href="#diana"/></svg>Prioridad por plazo</div>
+      <div class="extra a" style="--d:9"><svg class="i"><use href="#gantt"/></svg>Reprogramar en el Gantt</div>
+      <div class="extra a" style="--d:10"><svg class="i"><use href="#alerta"/></svg>Alerta de sobrecarga</div>
+      <div class="extra a" style="--d:11"><svg class="i"><use href="#bajar"/></svg>Exporta a Excel</div>
+    </div>
+  </section>
+
+  <!-- ================= 14. ENCARGOS · DEMO ================= -->
+  <section class="slide s-demo" data-titulo="Organización de tareas">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>04 · Demostración en vivo</div>
+      <h2 class="a" style="--d:1">Organización de tareas</h2>
+    </div>
+    <div class="barra-demo a" style="--d:2">
+      <div class="tabs"><button class="on" data-tab="enc">Backlog · Pipeline · Gantt · Equipo</button></div>
+      <span class="esp"></span>
+      <span class="demo-tag">Datos de demostración</span>
+      <span class="vivo"><i></i>En vivo</span>
+    </div>
+    <div class="navegador a" style="--d:3">
+      <div class="bar"><i></i><i></i><i></i><span class="url"><svg class="i"><use href="#candado"/></svg><span class="u"></span></span>
+        <button class="btn-s" data-acc="recargar"><svg class="i"><use href="#recargar"/></svg>Recargar</button>
+        <button class="btn-s" data-acc="ampliar"><svg class="i"><use href="#ampliar"/></svg>Ampliar</button>
+        <button class="btn-s prim salir" data-acc="salir"><svg class="i"><use href="#salir"/></svg>Volver a la presentación</button>
+      </div>
+      <div class="view">
+        <div class="pane on" data-pane="enc" data-url="/tareas_dsi/"><div class="cargando">Cargando herramienta…</div><iframe title="Organización de tareas: Encargos DSI" data-src="https://jfmoggartoff-cloud.github.io/tareas_dsi/"></iframe></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= 15. CIERRE ================= -->
+  <section class="slide" data-titulo="Resumen y próximos pasos">
+    <div class="hd">
+      <div class="kick a"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>Resumen y próximos pasos</div>
+      <h2 class="a" style="--d:1">Herramientas listas para <em>escalar</em></h2>
+    </div>
+    <div class="cierre">
+      <div>
+        <h4 class="a" style="--d:2">El beneficio clave de cada una</h4>
+        <div class="resumen">
+          <button class="fila a izq" style="--d:3" data-ir="4"><span class="n">01</span><span class="tx"><b>Portafolio</b><span class="d">Bilingüe, en línea y desde Excel.</span></span></button>
+          <button class="fila a izq" style="--d:4" data-ir="7"><span class="n">02</span><span class="tx"><b>Tarjetas virtuales</b><span class="d">Identidad y dominio propios, sin límites.</span></span></button>
+          <button class="fila a izq" style="--d:5" data-ir="10"><span class="n">03</span><span class="tx"><b>Dashboard POI</b><span class="d">Métricas unificadas y visibles.</span></span></button>
+          <button class="fila a izq" style="--d:6" data-ir="13"><span class="n">04</span><span class="tx"><b>Organización de tareas</b><span class="d">Carga, plazos y seguimiento.</span></span></button>
+        </div>
+      </div>
+      <div>
+        <h4 class="a" style="--d:2">Próximos pasos</h4>
+        <ol class="pasos">
+          <li class="a" style="--d:4"><span><b>Visto bueno</b>De la alta dirección, para su uso institucional.</span></li>
+          <li class="a" style="--d:5"><span><b>Alojamiento institucional</b>Con TI, en investinperu.pe.</span></li>
+          <li class="a" style="--d:6"><span><b>Datos reales y capacitación</b>Con los equipos de cada herramienta.</span></li>
+          <li class="a" style="--d:7"><span><b>Otras direcciones</b>Replicar donde aporte valor.</span></li>
+        </ol>
+      </div>
+    </div>
+    <div class="gracias a" style="--d:9"><svg class="acc" viewBox="0 0 132.66 97.04"><path d="M132.658 0 L66.392 0 L0 97.041 L66.266 97.041 Z"/></svg>Gracias</div>
+  </section>
+
+  <footer id="pie">
+    <span id="num"></span>
+    <button class="pill" id="bIndice" title="Ir al mapa de herramientas"><svg class="i"><use href="#cuadros"/></svg>Índice</button>
+    <button id="bAnt" title="Anterior (←)" aria-label="Diapositiva anterior"><svg class="i"><use href="#izq"/></svg></button>
+    <button id="bSig" title="Siguiente (→)" aria-label="Diapositiva siguiente"><svg class="i"><use href="#der"/></svg></button>
+    <button id="bPantalla" title="Pantalla completa (F)" aria-label="Pantalla completa"><svg class="i"><use href="#ampliar"/></svg></button>
+  </footer>
+  <div id="prog"></div>
+  <div id="aviso">Para avanzar, use ‹ › o haga clic fuera de la herramienta</div>
+</main>
+
+<script>
+(function () {
+  'use strict';
+  var deck = document.getElementById('deck');
+  var slides = Array.prototype.slice.call(deck.querySelectorAll('.slide'));
+  var actual = -1;
+  var $ = function (s, r) { return (r || document).querySelector(s); };
+  var $$ = function (s, r) { return Array.prototype.slice.call((r || document).querySelectorAll(s)); };
+  if (/[?&]estatico/.test(location.search)) document.documentElement.classList.add('estatico');
+
+  /* ---------- Teléfonos: la página se dibuja a 390 px de ancho (celular real) y se escala ---------- */
+  function ajustarTelefonos() {
+    $$('.tel iframe').forEach(function (f) {
+      var t = f.parentNode, w = t.clientWidth, h = t.clientHeight;
+      if (!w) return;
+      var s = w / 390;
+      f.style.transform = 'scale(' + s + ')';
+      f.style.height = (h / s) + 'px';
+    });
+  }
+  window.addEventListener('resize', ajustarTelefonos);
+
+  /* ---------- Carga diferida de las herramientas ---------- */
+  function cargarIframe(f) {
+    if (!f || f.src || !f.dataset.src) return;
+    f.addEventListener('load', function () {
+      var c = f.parentNode.querySelector('.cargando'); if (c) c.remove();
+      atajosEnIframe(f);
+    });
+    f.src = f.dataset.src;
+  }
+  function precargar(i) {
+    [i, i + 1].forEach(function (k) {
+      var s = slides[k]; if (!s) return;
+      $$('iframe', s).forEach(function (f) {
+        var p = f.closest('.pane');
+        if (!p || p.classList.contains('on')) cargarIframe(f);
+      });
+    });
+  }
+  // Mismo dominio (GitHub Pages): el control remoto (AvPág / RePág) sigue moviendo la presentación
+  function atajosEnIframe(f) {
+    try {
+      f.contentWindow.addEventListener('keydown', function (e) {
+        if (e.key === 'PageDown') { e.preventDefault(); ir(actual + 1); }
+        else if (e.key === 'PageUp') { e.preventDefault(); ir(actual - 1); }
+      }, true);
+    } catch (x) { /* otro dominio: sin atajos */ }
+  }
+
+  /* ---------- Navegación ---------- */
+  function ir(i) {
+    i = Math.max(0, Math.min(slides.length - 1, i));
+    if (i === actual) return;
+    if (document.fullscreenElement && document.fullscreenElement.classList.contains('navegador')) document.exitFullscreen();
+    if (actual >= 0) slides[actual].classList.remove('on');
+    actual = i;
+    slides[i].classList.add('on');
+    deck.classList.toggle('portada', i === 0);
+    $('#num').textContent = (i + 1) + ' / ' + slides.length;
+    $('#prog').style.width = ((i + 1) / slides.length * 100) + '%';
+    precargar(i);
+    ajustarTelefonos();
+    if (history.replaceState) history.replaceState(null, '', '#' + (i + 1));
+    if (document.activeElement && document.activeElement.tagName === 'IFRAME') document.activeElement.blur();
+    window.focus();
+  }
+
+  document.addEventListener('keydown', function (e) {
+    if (e.altKey || e.ctrlKey || e.metaKey) return;
+    var k = e.key;
+    if (k === 'ArrowRight' || k === 'PageDown' || k === ' ' || k === 'ArrowDown') { e.preventDefault(); ir(actual + 1); }
+    else if (k === 'ArrowLeft' || k === 'PageUp' || k === 'ArrowUp') { e.preventDefault(); ir(actual - 1); }
+    else if (k === 'Home') ir(0);
+    else if (k === 'End') ir(slides.length - 1);
+    else if (k === 'f' || k === 'F') pantallaCompleta(document.documentElement);
+  });
+  $('#bAnt').addEventListener('click', function () { ir(actual - 1); });
+  $('#bSig').addEventListener('click', function () { ir(actual + 1); });
+  $('#bIndice').addEventListener('click', function () { ir(slides.indexOf($('#mapa'))); });
+  $('#bPantalla').addEventListener('click', function () { pantallaCompleta(document.documentElement); });
+  $$('[data-ir]').forEach(function (b) { b.addEventListener('click', function () { ir(+b.dataset.ir - 1); }); });
+
+  function pantallaCompleta(el) {
+    if (document.fullscreenElement === el) { document.exitFullscreen(); return; }
+    var p = document.fullscreenElement ? document.exitFullscreen() : Promise.resolve();
+    Promise.resolve(p).then(function () { if (el.requestFullscreen) el.requestFullscreen().catch(function () {}); });
+  }
+  document.addEventListener('fullscreenchange', function () { setTimeout(ajustarTelefonos, 60); });
+
+  // Deslizar en pantallas táctiles (fuera de las herramientas)
+  var x0 = null;
+  deck.addEventListener('touchstart', function (e) { x0 = e.touches[0].clientX; }, { passive: true });
+  deck.addEventListener('touchend', function (e) {
+    if (x0 === null) return;
+    var dx = e.changedTouches[0].clientX - x0; x0 = null;
+    if (Math.abs(dx) > 60) ir(actual + (dx < 0 ? 1 : -1));
+  });
+
+  /* ---------- Demos: pestañas, recarga y pantalla completa ---------- */
+  $$('.s-demo').forEach(function (s) {
+    var nav = $('.navegador', s);
+    function mostrar(k) {
+      $$('.tabs button', s).forEach(function (b) { b.classList.toggle('on', b.dataset.tab === k); });
+      $$('.pane', s).forEach(function (p) { p.classList.toggle('on', p.dataset.pane === k); });
+      var p = $('.pane.on', s);
+      $('.u', s).textContent = 'jfmoggartoff-cloud.github.io' + (p.dataset.url || '');
+      $$('iframe', p).forEach(cargarIframe);
+      ajustarTelefonos();
+    }
+    $$('.tabs button', s).forEach(function (b) { b.addEventListener('click', function () { mostrar(b.dataset.tab); }); });
+    $('[data-acc="recargar"]', s).addEventListener('click', function () {
+      $$('.pane.on iframe', s).forEach(function (f) { if (f.src) f.src = f.dataset.src; });
+    });
+    $('[data-acc="ampliar"]', s).addEventListener('click', function () { pantallaCompleta(nav); });
+    $('[data-acc="salir"]', s).addEventListener('click', function () { document.exitFullscreen(); });
+    mostrar($('.tabs button.on', s).dataset.tab);
+  });
+
+  /* ---------- Aviso cuando el foco queda dentro de una herramienta ---------- */
+  var aviso = $('#aviso'), tAviso;
+  window.addEventListener('blur', function () {
+    setTimeout(function () {
+      if (document.activeElement && document.activeElement.tagName === 'IFRAME' && !document.fullscreenElement) {
+        aviso.classList.add('on'); clearTimeout(tAviso);
+        tAviso = setTimeout(function () { aviso.classList.remove('on'); }, 3200);
+      }
+    }, 0);
+  });
+  window.addEventListener('focus', function () { aviso.classList.remove('on'); });
+
+  window.irADiapositiva = function (n) { ir(n - 1); };
+  var inicio = parseInt((location.hash || '').replace('#', ''), 10);
+  ir(isNaN(inicio) ? 0 : inicio - 1);
+  if (document.fonts && document.fonts.ready) document.fonts.ready.then(ajustarTelefonos);
+})();
+</script>
+</body>
+</html>
